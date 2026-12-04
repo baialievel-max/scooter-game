@@ -103,6 +103,8 @@
   .shopcard button { margin-top: 8px; width: 100%; font-size: 16px; font-weight: 800; padding: 10px; border-radius: 12px; border: 0; cursor: pointer; background: #ff9800; color: #fff; box-shadow: 0 3px 0 #e65100; }
   .shopcard button.owned { background: #1e88e5; box-shadow: 0 3px 0 #0d47a1; }
   .shopcard button:disabled { background: #bdbdbd; box-shadow: none; cursor: default; }
+  .shopcard.locked { background: #eeeeee; }
+  .shopcard.locked .swatch, .shopcard.locked h3, .shopcard.locked .stat { filter: grayscale(1); opacity: 0.5; }
   #scName { font-size: 12px; color: #607d8b; margin-bottom: 2px; }
 </style>
 <script type="importmap">
@@ -205,7 +207,7 @@
 <div class="overlay" id="garage" style="display:none">
   <div class="card shopwrap">
     <h1>🏠 Гараж</h1>
-    <p>Здесь всё, что ты уже купил. Выбери, на чём кататься!</p>
+    <p>Выбери, на чём кататься! 🔒 — ещё не куплено, загляни в 🛒 Магазин.</p>
     <div class="shopgrid" id="garageGrid"></div>
     <button class="big" id="garageClose">Кататься!</button>
   </div>
@@ -1672,18 +1674,20 @@ function renderShop() {
     return;
   }
   const items = Object.entries(SCOOTERS).filter(([id, S]) => (S.type === 'bike' ? 'bike' : 'scooter') === shopTab && !owned.includes(id));
-  $('shopGrid').innerHTML = items.length ? items.map(card).join('') : '<p style="padding:20px">Тут всё уже куплено! 🎉 Загляни в <b>🏠 Гараж</b>.</p>';
+  $('shopGrid').innerHTML = items.length ? items.map(e => card(e)).join('') : '<p style="padding:20px">Тут всё уже куплено! 🎉 Загляни в <b>🏠 Гараж</b>.</p>';
 }
-function card([id, S]) {
+// locked = shown in the garage but not bought yet: greyed out, can't be picked
+function card([id, S], locked = false) {
   {
     const have = owned.includes(id), sel = id === curSc;
     const pct = v => (v >= 1 ? '+' : '') + Math.round((v - 1) * 100) + '%';
     let btn;
-    if (sel) btn = `<button disabled>✓ Ты на нём</button>`;
+    if (locked) btn = `<button disabled>🔒 ${S.price} сом в магазине</button>`;
+    else if (sel) btn = `<button disabled>✓ Ты на нём</button>`;
     else if (have) btn = `<button class="owned" data-pick="${id}">Выбрать</button>`;
     else if (money >= S.price) btn = `<button data-buy="${id}">Купить за ${S.price} сом</button>`;
     else btn = `<button disabled>${S.price} сом (нужно ещё ${S.price - money})</button>`;
-    return `<div class="shopcard${sel ? ' sel' : ''}">
+    return `<div class="shopcard${sel ? ' sel' : ''}${locked ? ' locked' : ''}">
       <div class="swatch" style="background:linear-gradient(90deg, ${S.colors.frame} 0 40%, ${S.colors.accent} 40% 75%, ${S.colors.spring} 75%)">${S.icon}</div>
       <h3>${S.name}</h3>${S.type === 'bike' ? '<div class="stat"><b>Питбайк</b></div>' : ''}
       <div class="stat">⚡ Скорость: <b>${S.sport} км/ч</b></div>
@@ -1696,10 +1700,12 @@ function card([id, S]) {
 let garageOpen = false;
 function bugelCard(inGarage) {
   let btn;
-  if (inGarage) btn = `<button class="owned" data-bugel="toggle">${bugelOn ? '✓ Стоит — снять' : 'Поставить'}</button>`;
+  const locked = inGarage && !bugelOwned;
+  if (locked) btn = `<button disabled>🔒 250 сом в магазине</button>`;
+  else if (inGarage) btn = `<button class="owned" data-bugel="toggle">${bugelOn ? '✓ Стоит — снять' : 'Поставить'}</button>`;
   else if (money >= 250) btn = `<button data-bugel="buy">Купить за 250 сом</button>`;
   else btn = `<button disabled>250 сом (нужно ещё ${250 - money})</button>`;
-  return `<div class="shopcard${inGarage && bugelOn ? ' sel' : ''}">
+  return `<div class="shopcard${inGarage && bugelOwned && bugelOn ? ' sel' : ''}${locked ? ' locked' : ''}">
     <div class="swatch" style="background:linear-gradient(90deg,#9e9e9e,#eceff1,#9e9e9e)">🔩</div>
     <h3>Бугель</h3><div class="stat"><b>Деталь</b></div>
     <div class="stat">Защита сзади на всех самокатах и питбайке</div>
@@ -1707,7 +1713,11 @@ function bugelCard(inGarage) {
     ${btn}</div>`;
 }
 function renderGarage() {
-  $('garageGrid').innerHTML = Object.entries(SCOOTERS).filter(([id]) => owned.includes(id)).map(card).join('') + (bugelOwned ? bugelCard(true) : '');
+  // bought ones first, then everything else greyed out with a lock
+  const all = Object.entries(SCOOTERS);
+  const have = all.filter(([id]) => owned.includes(id)), notYet = all.filter(([id]) => !owned.includes(id));
+  $('garageGrid').innerHTML = have.map(e => card(e)).join('') + (bugelOwned ? bugelCard(true) : '')
+    + notYet.map(e => card(e, true)).join('') + (bugelOwned ? '' : bugelCard(true));
 }
 function openGarage() {
   if (shopOpen) closeShop();
