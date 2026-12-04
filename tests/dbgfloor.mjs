@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 600, height: 400 } });
+await p.goto('http://localhost:8080/game/', { timeout: 90000 }); await p.waitForFunction(() => window.__ready, null, { timeout: 90000 });
+const r = await p.evaluate(() => { const g = window.__game; const T = g.camera.constructor; 
+  const out = [];
+  g.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'ShapeGeometry') { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; out.push({ pos: o.position.toArray(), rot: o.rotation.x.toFixed(2), min: bb.min.toArray().map(v => v.toFixed(0)), max: bb.max.toArray().map(v => v.toFixed(0)), n: o.geometry.attributes.normal.array.slice(0, 3), cnt: o.geometry.attributes.position.count, side: o.material.side, vis: o.visible }); } });
+  return out; });
+console.log(JSON.stringify(r, null, 0));
+await b.close();

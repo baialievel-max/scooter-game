@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+await p.goto('http://localhost:8080/game/');
+await p.waitForFunction(() => window.__ready);
+await p.click('#go');
+await p.waitForTimeout(1500);
+await p.evaluate(() => { const g = window.__game; g.keys.wheelie = true; });
+await p.waitForTimeout(9000);
+await p.screenshot({ path: '/tmp/g-wheelie.png' });
+await b.close();

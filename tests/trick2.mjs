@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+await p.goto('http://localhost:8080/game/');
+await p.waitForFunction(() => window.__ready);
+await p.click('#go');
+await p.evaluate(() => { const g = window.__game; Object.assign(g.p, { x: -147.5, z: 120, h: Math.PI, speed: 0, stun: 0 }); });
+await p.waitForTimeout(4000);
+await p.evaluate(() => { const g = window.__game; g.p.speed = 3; g.jump(); g.keys.flipReq = true; });
+await p.waitForTimeout(2500);
+await p.screenshot({ path: '/tmp/g-flip.png' });
+await p.waitForTimeout(6000);
+await p.evaluate(() => { const g = window.__game; g.p.speed = 3; g.jump(); g.keys.tailReq = true; });
+await p.waitForTimeout(2200);
+await p.screenshot({ path: '/tmp/g-tail.png' });
+await b.close();

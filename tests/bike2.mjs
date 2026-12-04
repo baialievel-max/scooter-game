@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 900, height: 600 } });
+const p = await ctx.newPage();
+await p.goto('http://localhost:8080/game/');
+await p.evaluate(() => { localStorage.setItem('scooter_owned_v2', '["M365","WISH"]'); localStorage.setItem('scooter_sel_v2', 'WISH'); });
+await p.reload(); await p.waitForFunction(() => window.__ready);
+await p.click('#go'); await p.waitForTimeout(500);
+await p.evaluate(() => { for (let i = 0; i < 4; i++) document.dispatchEvent(new MouseEvent('mousemove', { movementX: 100, movementY: -20 })); });
+await p.waitForTimeout(3000);
+await p.screenshot({ path: '/tmp/bike-side.png' });
+await b.close();

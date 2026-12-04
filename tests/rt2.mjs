@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 480, height: 320 } });
+await p.goto('https://rainy-weasel-748.agentbuilt.app/game/'); await p.waitForFunction(() => window.__ready);
+await p.click('#go'); await p.waitForTimeout(1000);
+await p.evaluate(() => { window.__log = []; const P = window.__game.p; setInterval(() => window.__log.push(`${P.y.toFixed(2)}|${JSON.stringify(P.act)}|${document.getElementById('combo').textContent}`), 250); });
+await p.keyboard.press('KeyF');
+await p.waitForTimeout(25000);
+console.log((await p.evaluate(() => window.__log)).filter((v, i, a) => v !== a[i - 1]).join('\n'));
+console.log('score', await p.evaluate(() => window.__game.p.score));
+await b.close();

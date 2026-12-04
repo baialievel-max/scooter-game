@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 1000, height: 650 } });
+const errs=[]; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://localhost:8080/game/');
+await p.waitForFunction(() => window.__ready);
+await p.click('#go');
+await p.evaluate(() => { const g = window.__game, r = g.ramps[0];
+  Object.assign(g.p, { x: r.cx - r.dx * 14, z: r.cz - r.dz * 14, h: Math.atan2(r.dx, r.dz), speed: 12, mode: 2 });
+  g.keys.gas = true; window.__maxY = 0; setInterval(() => { window.__maxY = Math.max(window.__maxY, g.p.y); }, 10); });
+const log=[]; for(let i=0;i<25;i++){ log.push(await p.evaluate(() => { const g=window.__game.p; return [g.x.toFixed(1),g.z.toFixed(1),g.y.toFixed(2),g.speed.toFixed(1),g.grounded].join(' '); })); await p.waitForTimeout(100);} console.log(JSON.stringify(await p.evaluate(()=>window.__game.ramps[0]))); console.log(log.join('\n'));
+await p.screenshot({ path: '/tmp/g-jump.png' });
+await p.waitForTimeout(1500);
+console.log('maxY', await p.evaluate(() => window.__maxY.toFixed(2)), 'stars', await p.evaluate(() => document.getElementById('stars').textContent));
+console.log(errs.length ? errs.join('\n') : 'no errors');
+await b.close();

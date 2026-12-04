@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const errs = [];
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+p.on('pageerror', e => errs.push(e.message));
+const t0 = Date.now();
+await p.goto('http://localhost:8080/game/', { timeout: 90000 }); await p.waitForFunction(() => window.__ready, null, { timeout: 90000 });
+console.log('phone load ms', Date.now() - t0);
+await p.tap('#go'); await p.waitForTimeout(4000);
+await p.screenshot({ path: '/tmp/big-phone.png', timeout: 90000 });
+console.log(errs.join('\n') || 'no errors');
+await b.close();

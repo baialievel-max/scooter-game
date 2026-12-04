@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 640, height: 440 } });
+const errs=[]; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://localhost:8080/game/'); await p.waitForFunction(() => window.__ready);
+await p.evaluate(() => { localStorage.setItem('scooter_sel_v2', 'M365'); });
+await p.click('#go'); await p.waitForTimeout(300);
+await p.evaluate(() => { const g = window.__game, P = g.p; Object.assign(P, { x: 2.5, z: 30, h: Math.PI, speed: 0 });
+  g.cam(-1.3, 0.2, -2.8); const st = document.createElement('style'); st.textContent = '#dash,#top,#mini{display:none!important}'; document.head.appendChild(st);
+  g.keys.wheelie = true; P.wheelieA = 0.9; });
+await p.waitForTimeout(6000);
+await p.screenshot({ path: '/tmp/sparks.png' });
+console.log(errs.join('\n') || 'no errors');
+await b.close();
