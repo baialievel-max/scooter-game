@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+const errs=[]; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://localhost:8080/game/');
+await p.waitForFunction(() => window.__ready);
+await p.click('#go');
+await p.keyboard.down('Shift'); await p.waitForTimeout(500);
+const a = await p.evaluate(() => window.__game.keys.wheelie);
+await p.evaluate(() => { for (let i = 0; i < 120; i++) window.__game.step(1/60); });
+const ang = await p.evaluate(() => (window.__game.p.wheelieA * 57.3).toFixed(0));
+await p.keyboard.up('Shift'); await p.evaluate(() => { for (let i = 0; i < 5; i++) window.__game.step(1/60); });
+const after = await p.evaluate(() => ({ w: window.__game.keys.wheelie, score: window.__game.p.score }));
+console.log('shift held:', a, 'angle:', ang + '°', 'released:', JSON.stringify(after));
+console.log(errs.length ? errs.join('\n') : 'no errors');
+await b.close();

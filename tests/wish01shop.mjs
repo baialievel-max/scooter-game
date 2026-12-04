@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 900, height: 600 } });
+const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://localhost:8080/game/'); await p.waitForFunction(() => window.__ready);
+await p.evaluate(() => { localStorage.setItem('scooter_owned_v2', '["M365"]'); localStorage.setItem('scooter_sel_v2', 'M365'); localStorage.setItem('kirin_money','900'); });
+await p.reload(); await p.waitForFunction(() => window.__ready);
+await p.click('#go'); await p.waitForTimeout(300);
+await p.keyboard.press('g'); await p.waitForTimeout(500);
+await p.click('.tab[data-tab="bike"]'); await p.waitForTimeout(500);
+await p.screenshot({ path: '/tmp/wish01-shop.png' });
+console.log(await p.evaluate(() => document.getElementById('shop').innerText.slice(0, 400)));
+console.log(errs.join('\n') || 'no errors');
+await b.close();

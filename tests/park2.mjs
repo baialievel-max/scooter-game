@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
+await p.goto('http://localhost:8080/game/'); await p.waitForFunction(() => window.__ready);
+await p.click('#go'); await p.waitForTimeout(300);
+await p.evaluate(() => { const P = window.__game.p; Object.assign(P, { x: 0, z: 196, h: 0 });
+  for (let i = 0; i < 3; i++) document.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: 120 }));
+  for (let i = 0; i < 6; i++) dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); });
+await p.waitForTimeout(4000);
+await p.screenshot({ path: '/tmp/park-overview.png' });
+await b.close();
